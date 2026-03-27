@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>실시간 마피아 진행 시스템</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Pretendard", "Noto Sans KR", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(180deg, #0f172a 0%, #111827 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+    .page-title {
+      font-size: 32px;
+      font-weight: 900;
+      margin: 0 0 8px;
+    }
+    .sub {
+      color: #cbd5e1;
+      line-height: 1.7;
+      margin-bottom: 18px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.95fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .card {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.11);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.22);
+      backdrop-filter: blur(8px);
+      margin-bottom: 18px;
+    }
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .title-row h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(56,189,248,0.18);
+      color: #bae6fd;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .row > * {
+      min-width: 0;
+    }
+    button, input, select, textarea {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 14px;
+    }
+    input, select, textarea {
+      background: #e5e7eb;
+      color: #111827;
+      width: 100%;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 800;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    button:hover:not(:disabled) { transform: translateY(-1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-green { background: #22c55e; color: #052e16; }
+    .btn-blue { background: #38bdf8; color: #082f49; }
+    .btn-gray { background: #334155; color: #f8fafc; }
+    .btn-amber { background: #f59e0b; color: #451a03; }
+    .btn-purple { background: #a78bfa; color: #1e1b4b; }
+    .btn-red { background: #ef4444; color: white; }
+    .small {
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.7;
+    }
+    .notice {
+      white-space: pre-line;
+      line-height: 1.75;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .setup-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .setup-btn {
+      background: #1e293b;
+      color: #f1f5f9;
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .setup-btn.active {
+      background: #38bdf8;
+      color: #082f49;
+    }
+    .role-list, .player-list, .vote-list, .action-list {
+      display: grid;
+      gap: 8px;
+    }
+    .role-item, .player-item, .vote-item, .action-item {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .player-item.dead {
+      opacity: 0.55;
+      text-decoration: line-through;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .phase-label {
+      font-size: 18px;
+      font-weight: 900;
+      margin-bottom: 10px;
+    }
+    .role-card {
+      min-height: 190px;
+      border-radius: 18px;
+      border: 1px dashed rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 20px;
+      line-height: 1.75;
+    }
+    .role-name {
+      font-size: 34px;
+      font-weight: 900;
+      margin: 8px 0;
+    }
+    .target-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+    }
+    .helper {
+      color: #fcd34d;
+      font-weight: 700;
+    }
+    .divider {
+      height: 1px;
+      background: rgba(255,255,255,0.08);
+      margin: 14px 0;
+    }
+    .good { color: #86efac; font-weight: 800; }
+    .warn { color: #fcd34d; font-weight: 800; }
+    .bad { color: #fca5a5; font-weight: 800; }
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1 class="page-title">실시간 마피아 진행 시스템</h1>
+    <div class="sub">
+      이 파일 하나를 <b>index.html</b>로 GitHub Pages에 올리고, Firebase Firestore를 연결하면 된다. Firebase 웹앱은 프로젝트를 만들고 웹 앱을 등록한 뒤 발급되는 <b>firebaseConfig</b> 객체로 초기화한다. Cloud Firestore는 문서/컬렉션 구조와 실시간 리스너를 제공해서 방 상태, 플레이어, 투표, 밤 행동을 웹에서 동기화할 수 있다. citeturn0search0turn0search3turn0search9turn0search15
+    </div>
+
+    <div class="card">
+      <div class="title-row">
+        <h2>중요 확인</h2>
+        <span class="pill">먼저 설정</span>
+      </div>
+      <div class="small">
+        1) 아래 코드 안의 <span class="mono">firebaseConfig</span>에 네 Firebase 웹 앱 설정값을 넣어야 한다. 2) Firestore Database를 켜야 한다. 3) 처음 테스트할 때는 Firestore 테스트 모드로 시작할 수 있지만, 공개 사용 전에는 보안 규칙을 꼭 다시 조정해야 한다. Firebase 공식 문서도 웹 앱 등록 후 설정 객체를 코드에 넣어 SDK를 초기화하는 흐름과, Firestore 보안 규칙을 별도로 설계해야 한다는 점을 안내한다. citeturn0search0turn0search1turn0search4turn0search10
+      </div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <div class="title-row">
+            <h2>호스트 화면</h2>
+            <span class="pill" id="roomPill">방 없음</span>
+          </div>
+          <div class="row">
+            <div style="flex:1 1 180px;"><input id="hostName" value="호스트PC" placeholder="호스트 이름" /></div>
+            <div style="flex:1 1 160px;"><input id="roomCodeInputHost" class="mono" placeholder="기존 방 코드 연결" /></div>
+            <div style="flex:1 1 140px;"><button class="btn-gray" id="connectRoomBtn" style="width:100%;">방 연결</button></div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="title-row">
+            <h2>인원수 선택</h2>
+            <span class="pill" id="setupPill">10인 기본</span>
+          </div>
+          <div class="setup-grid" id="setupButtons"></div>
+          <div class="divider"></div>
+          <div class="row">
+            <div style="flex:1 1 220px;"><button class="btn-green" id="createRoomBtn" style="width:100%;">새 방 만들기</button></div>
+            <div style="flex:1 1 220px;"><button class="btn-blue" id="assignRolesBtn" style="width:100%;">역할 섞어서 배정</button></div>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <div style="flex:1 1 170px;"><button class="btn-amber" id="startDayBtn" style="width:100%;">낮 시작</button></div>
+            <div style="flex:1 1 170px;"><button class="btn-purple" id="startNightBtn" style="width:100%;">밤 시작</button></div>
+            <div style="flex:1 1 170px;"><button class="btn-gray" id="resolveNightBtn" style="width:100%;">밤 결과 적용</button></div>
+            <div style="flex:1 1 170px;"><button class="btn-red" id="closeVoteBtn" style="width:100%;">투표 마감</button></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="title-row">
+            <h2>선택된 인원수 역할표</h2>
+            <span class="pill">6인 ~ 21인</span>
+          </div>
+          <div class="small">아래 역할표는 밸런스만 노린 정통 룰보다, 여러 판을 빠르게 돌릴 때 도파민이 터지도록 변수형 직업을 점점 추가하는 방향으로 구성했다.</div>
+          <div class="role-list" id="setupRolePreview" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="title-row">
+            <h2>방 상태</h2>
+            <span class="pill" id="phasePill">대기</span>
+          </div>
+          <div class="notice" id="publicNotice">아직 방이 없다.</div>
+          <div class="divider"></div>
+          <div class="small" id="gameSummaryText">방을 만든 뒤 참가자들이 접속하면 여기서 전체 상태를 볼 수 있다.</div>
+        </div>
+
+        <div class="card">
+          <div class="title-row">
+            <h2>참가자 목록</h2>
+            <span class="pill" id="alivePill">0명</span>
+          </div>
+          <div class="player-list" id="hostPlayerList"></div>
+        </div>
+
+        <div class="card">
+          <div class="title-row">
+            <h2>투표 현황</h2>
+            <span class="pill">실시간</span>
+          </div>
+          <div class="vote-list" id="voteSummary"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="title-row">
+            <h2>참가자 접속</h2>
+            <span class="pill">휴대폰용</span>
+          </div>
+          <div class="row">
+            <div style="flex:1 1 180px;"><input id="joinName" placeholder="내 이름" /></div>
+            <div style="flex:1 1 140px;"><input id="roomCodeInputJoin" class="mono" placeholder="방 코드" /></div>
+            <div style="flex:1 1 120px;"><button class="btn-green" id="joinBtn" style="width:100%;">방 참가</button></div>
+          </div>
+          <div class="small" style="margin-top:10px;">모든 참가자는 같은 페이지를 열고 이름과 방 코드를 넣어서 입장하면 된다.</div>
+        </div>
+
+        <div class="card">
+          <div class="phase-label" id="playerPhaseText">참가 전</div>
+          <div class="role-card" id="roleCard">
+            <div>방에 참가하면 내 직업을 여기서 확인할 수 있다.</div>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <div style="flex:1 1 160px;"><button class="btn-blue" id="revealRoleBtn" style="width:100%;">내 직업 확인</button></div>
+            <div style="flex:1 1 160px;"><button class="btn-gray" id="hideRoleBtn" style="width:100%;">가리기</button></div>
+          </div>
+          <div class="divider"></div>
+          <div class="notice" id="personalNotice">개인 결과가 있으면 여기에 표시된다.</div>
+        </div>
+
+        <div class="card">
+          <div class="title-row">
+            <h2>낮 투표</h2>
+            <span class="pill">정치인 2표 자동</span>
+          </div>
+          <div class="target-grid" id="voteTargets"></div>
+        </div>
+
+        <div class="card">
+          <div class="title-row">
+            <h2>밤 행동</h2>
+            <span class="pill">역할별 자동</span>
+          </div>
+          <div class="small" id="nightActionHelp">밤이 되면 내 역할에 맞는 행동이 아래에 나타난다.</div>
+          <div class="action-list" id="nightActionPanel" style="margin-top:12px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      getDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      collection,
+      getDocs,
+      serverTimestamp,
+      writeBatch
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================
+    // 1) 여기 네 Firebase 설정값 넣기
+    // =========================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCDyA0Tfrh_Q8jLtJWcAB6dzvjPEW2-grY",
+      authDomain: "mafia-a4057.firebaseapp.com",
+      projectId: "mafia-a4057",
+      storageBucket: "mafia-a4057.firebasestorage.app",
+      messagingSenderId: "1096608012804",
+      appId: "1:1096608012804:web:240bc631d2fb1c996f7351",
+      measurementId: "G-V2F1SGGBBE"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const ROLE_INFO = {
+      "마피아": "밤에 마피아 팀과 함께 한 명을 제거한다.",
+      "마피아 보스": "마피아 팀이며 경찰 조사에서는 시민처럼 보인다.",
+      "경찰": "밤에 한 명을 조사해 마피아인지 확인한다.",
+      "의사": "밤에 한 명을 보호한다. 그 밤의 공격을 막는다.",
+      "기자": "게임 중 한 번 밤에 한 명을 선택해 다음 낮 시작 때 정체를 공개한다.",
+      "정치인": "낮 투표에서 2표가 적용된다.",
+      "연인": "짝이 되는 연인이 죽으면 나도 같이 죽는다.",
+      "군인": "밤 공격을 처음 한 번 버틴다.",
+      "도굴꾼": "게임 중 한 번 죽은 사람의 직업을 가져올 수 있다. 연인은 훔칠 수 없다.",
+      "광대": "낮 투표로 처형되면 개인 승리한다. 게임은 계속된다.",
+      "도둑": "게임 중 한 번 살아 있는 사람의 직업을 훔치고, 상대는 도둑이 된다.",
+      "생존자": "밤 공격을 2번 버틴다. 낮 투표로는 죽는다. 게임 종료 시 살아 있으면 개인 승리한다.",
+      "연쇄살인마": "밤마다 한 명을 제거한다. 마지막 위협 세력이 되면 승리한다.",
+      "방화범": "밤마다 한 명에게 기름을 묻히거나, 이미 묻은 사람들을 한 번에 점화할 수 있다.",
+      "중개인": "게임 시작 시 비밀 대상 한 명이 정해진다. 그 대상이 게임 종료 시 살아 있으면 개인 승리한다.",
+      "자경단": "게임 중 한 번 밤에 한 명을 제거할 수 있다.",
+      "탐정": "밤에 두 사람을 선택해 같은 편인지 다른 편인지 확인한다."
+    };
+
+    const MAJOR_FACTION_CITIZEN = new Set(["경찰", "의사", "기자", "정치인", "연인", "군인", "도굴꾼", "도둑", "자경단", "탐정"]);
+    const PASSIVE_INDEPENDENT = new Set(["광대", "생존자", "중개인"]);
+    const ACTION_ROLES = new Set(["마피아", "마피아 보스", "경찰", "의사", "기자", "도굴꾼", "도둑", "연쇄살인마", "방화범", "자경단", "탐정"]);
+
+    const SETUPS = {
+      6:  ["마피아", "마피아 보스", "경찰", "의사", "군인", "광대"],
+      7:  ["마피아", "마피아 보스", "경찰", "의사", "기자", "군인", "광대"],
+      8:  ["마피아", "마피아", "마피아 보스", "경찰", "의사", "기자", "정치인", "광대"],
+      9:  ["마피아", "마피아", "마피아 보스", "경찰", "의사", "기자", "정치인", "군인", "광대"],
+      10: ["마피아", "마피아", "마피아 보스", "경찰", "의사", "기자", "정치인", "연인", "연인", "광대"],
+      11: ["마피아", "마피아", "마피아 보스", "경찰", "의사", "기자", "정치인", "연인", "연인", "군인", "광대"],
+      12: ["마피아", "마피아", "마피아", "마피아 보스", "경찰", "의사", "기자", "정치인", "연인", "연인", "도둑", "광대"],
+      13: ["마피아", "마피아", "마피아", "마피아 보스", "경찰", "의사", "기자", "정치인", "연인", "연인", "군인", "도둑", "광대"],
+      14: ["마피아", "마피아", "마피아", "마피아 보스", "경찰", "의사", "기자", "정치인", "연인", "연인", "군인", "도굴꾼", "도둑", "광대"],
+      15: ["마피아", "마피아", "마피아", "마피아", "마피아 보스", "경찰", "의사", "기자", "정치인", "연인", "연인", "군인", "도굴꾼", "도둑", "광대"],
+      16: ["마피아", "마피아", "마피아", "마피아", "마피아 보스", "경찰", "의사", "기자", "정치인", "연인", "연인", "군인", "도굴꾼", "도둑", "광대", "연쇄살인마"],
+      17: ["마피아", "마피아", "마피아", "마피아", "마피아 보스", "경찰", "의사", "기자", "정치인", "연인", "연인", "군인", "도굴꾼", "도둑", "광대", "연쇄살인마", "생존자"],
+      18: ["마피아", "마피아", "마피아", "마피아", "마피아 보스", "경찰", "의사", "기자", "정치인", "연인", "연인", "군인", "도굴꾼", "도둑", "광대", "연쇄살인마", "생존자", "방화범"],
+      19: ["마피아", "마피아", "마피아", "마피아", "마피아 보스", "경찰", "의사", "기자", "정치인", "연인", "연인", "군인", "도굴꾼", "도둑", "광대", "연쇄살인마", "생존자", "방화범", "중개인"],
+      20: ["마피아", "마피아", "마피아", "마피아", "마피아 보스", "경찰", "의사", "기자", "정치인", "연인", "연인", "군인", "도굴꾼", "도둑", "광대", "연쇄살인마", "생존자", "방화범", "중개인", "자경단"],
+      21: ["마피아", "마피아", "마피아", "마피아", "마피아 보스", "경찰", "의사", "기자", "정치인", "연인", "연인", "군인", "도굴꾼", "도둑", "광대", "연쇄살인마", "생존자", "방화범", "중개인", "자경단", "탐정"]
+    };
+
+    let selectedCount = 10;
+    let currentRoomCode = null;
+    let roomState = null;
+    let myPlayerId = localStorage.getItem("mafiaLivePlayerId") || null;
+    let myRoleVisible = false;
+    let roomUnsubscribe = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function roomRef(code) { return doc(db, "mafia_rooms", code); }
+    function playersCol(code) { return collection(db, "mafia_rooms", code, "players"); }
+    function actionsCol(code) { return collection(db, "mafia_rooms", code, "actions"); }
+    function playerRef(code, id) { return doc(db, "mafia_rooms", code, "players", id); }
+    function actionRef(code, id) { return doc(db, "mafia_rooms", code, "actions", id); }
+
+    function randomCode() {
+      return Math.random().toString(36).slice(2, 7).toUpperCase();
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function countRoles(list) {
+      const map = {};
+      list.forEach(role => { map[role] = (map[role] || 0) + 1; });
+      return map;
+    }
+
+    function roleTeam(role) {
+      if (role === "마피아" || role === "마피아 보스") return "mafia";
+      if (MAJOR_FACTION_CITIZEN.has(role)) return "citizen";
+      if (role === "연쇄살인마") return "serial";
+      if (role === "방화범") return "arsonist";
+      return "independent";
+    }
+
+    function detectiveAlignment(role) {
+      const team = roleTeam(role);
+      if (team === "independent") return role;
+      return team;
+    }
+
+    function roleDisplayForPolice(role) {
+      if (role === "마피아 보스") return "시민";
+      if (role === "마피아") return "마피아";
+      return "시민";
+    }
+
+    function voteWeight(player) {
+      return player.role === "정치인" && player.alive ? 2 : 1;
+    }
+
+    function makePersonalWinText(player, allPlayers) {
+      if (player.role === "중개인") {
+        const target = allPlayers.find(p => p.id === player.brokerTargetId);
+        return target ? `중개인 대상: ${target.name}` : "중개인 대상: 아직 없음";
+      }
+      if (player.role === "생존자") {
+        return `밤면역 사용: ${player.survivalImmuneUsed || 0}/2`;
+      }
+      if (player.role === "광대") {
+        return player.clownWon ? "광대 승리 달성" : "낮 투표로 죽으면 개인 승리";
+      }
+      return "";
+    }
+
+    function createSetupButtons() {
+      const box = $("setupButtons");
+      box.innerHTML = "";
+      Object.keys(SETUPS).map(Number).sort((a,b) => a-b).forEach(count => {
+        const btn = document.createElement("button");
+        btn.className = `setup-btn ${count === selectedCount ? "active" : ""}`;
+        btn.textContent = `${count}인`;
+        btn.onclick = () => {
+          selectedCount = count;
+          $("setupPill").textContent = `${count}인 선택`;
+          createSetupButtons();
+          renderSetupPreview();
+        };
+        box.appendChild(btn);
+      });
+    }
+
+    function renderSetupPreview() {
+      const list = SETUPS[selectedCount];
+      const counts = countRoles(list);
+      const box = $("setupRolePreview");
+      box.innerHTML = "";
+      Object.entries(counts).forEach(([role, count]) => {
+        const div = document.createElement("div");
+        div.className = "role-item";
+        div.innerHTML = `<div><b>${role}</b><div class="small">${ROLE_INFO[role]}</div></div><div>${count}명</div>`;
+        box.appendChild(div);
+      });
+    }
+
+    async function getPlayers(code = currentRoomCode) {
+      if (!code) return [];
+      const snap = await getDocs(playersCol(code));
+      return snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (a.joinedOrder || 0) - (b.joinedOrder || 0));
+    }
+
+    async function getActions(code = currentRoomCode) {
+      if (!code) return [];
+      const snap = await getDocs(actionsCol(code));
+      return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    }
+
+    async function createRoom() {
+      const roomCode = randomCode();
+      await setDoc(roomRef(roomCode), {
+        roomCode,
+        hostName: $("hostName").value.trim() || "호스트PC",
+        playerCount: selectedCount,
+        started: false,
+        phase: "lobby",
+        dayNumber: 0,
+        publicNotice: "참가자 모집 중",
+        createdAt: serverTimestamp(),
+        gameOver: false,
+        winnerText: "",
+        setupSnapshot: SETUPS[selectedCount]
+      });
+      connectRoom(roomCode);
+      $("roomCodeInputHost").value = roomCode;
+    }
+
+    async function connectRoom(code) {
+      currentRoomCode = code.trim().toUpperCase();
+      $("roomPill").textContent = `방 코드 ${currentRoomCode}`;
+      $("roomCodeInputHost").value = currentRoomCode;
+      $("roomCodeInputJoin").value = currentRoomCode;
+      if (roomUnsubscribe) roomUnsubscribe();
+      roomUnsubscribe = onSnapshot(roomRef(currentRoomCode), async (snap) => {
+        if (!snap.exists()) return;
+        roomState = snap.data();
+        await renderEverything();
+      });
+    }
+
+    async function joinRoom() {
+      const roomCode = $("roomCodeInputJoin").value.trim().toUpperCase();
+      const name = $("joinName").value.trim();
+      if (!roomCode || !name) {
+        alert("이름과 방 코드를 입력해줘.");
+        return;
+      }
+      const roomSnap = await getDoc(roomRef(roomCode));
+      if (!roomSnap.exists()) {
+        alert("방 코드가 없다.");
+        return;
+      }
+      const room = roomSnap.data();
+      const players = await getPlayers(roomCode);
+
+      if (!myPlayerId) {
+        myPlayerId = crypto.randomUUID();
+        localStorage.setItem("mafiaLivePlayerId", myPlayerId);
+      }
+
+      const existing = players.find(p => p.id === myPlayerId);
+      if (!existing && players.length >= room.playerCount) {
+        alert("이 방은 이미 정원이 다 찼다.");
+        return;
+      }
+
+      const basePlayer = {
+        name,
+        joinedOrder: existing ? existing.joinedOrder : players.length + 1,
+        alive: true,
+        role: null,
+        originalRole: null,
+        voteTarget: null,
+        loverId: null,
+        shieldUsed: false,
+        survivalImmuneUsed: 0,
+        clownWon: false,
+        thiefUsed: false,
+        journalistUsed: false,
+        vigilanteUsed: false,
+        graveRobberUsed: false,
+        doused: false,
+        brokerTargetId: null,
+        personalNotice: "",
+        lastInvestigatedDay: 0
+      };
+
+      await setDoc(playerRef(roomCode, myPlayerId), existing ? { ...existing, name } : basePlayer);
+      connectRoom(roomCode);
+    }
+
+    async function clearActions() {
+      const actions = await getActions();
+      if (!actions.length) return;
+      const batch = writeBatch(db);
+      actions.forEach(a => batch.delete(actionRef(currentRoomCode, a.id)));
+      await batch.commit();
+    }
+
+    function assignBrokerTargets(players, roles) {
+      const brokerIndices = [];
+      roles.forEach((role, index) => { if (role === "중개인") brokerIndices.push(index); });
+      const targetMap = {};
+      brokerIndices.forEach(index => {
+        const actor = players[index];
+        const candidates = players.filter(p => p.id !== actor.id);
+        const target = candidates[Math.floor(Math.random() * candidates.length)];
+        targetMap[actor.id] = target ? target.id : null;
+      });
+      return targetMap;
+    }
+
+    async function assignRoles() {
+      if (!roomState || !currentRoomCode) return;
+      const players = await getPlayers();
+      if (players.length !== roomState.playerCount) {
+        alert(`현재 ${players.length}명 참가 중이다. 설정 인원 ${roomState.playerCount}명이 모두 들어와야 한다.`);
+        return;
+      }
+
+      const roles = shuffle([...SETUPS[roomState.playerCount]]);
+      const loverIds = [];
+      const brokerMap = assignBrokerTargets(players, roles);
+      const batch = writeBatch(db);
+
+      players.forEach((player, index) => {
+        const role = roles[index];
+        if (role === "연인") loverIds.push(player.id);
+        batch.set(playerRef(currentRoomCode, player.id), {
+          ...player,
+          alive: true,
+          role,
+          originalRole: role,
+          voteTarget: null,
+          loverId: null,
+          shieldUsed: false,
+          survivalImmuneUsed: 0,
+          clownWon: false,
+          thiefUsed: false,
+          journalistUsed: false,
+          vigilanteUsed: false,
+          graveRobberUsed: false,
+          doused: false,
+          brokerTargetId: brokerMap[player.id] || null,
+          personalNotice: role === "중개인" ? "중개인 대상이 지정되었다. 게임 종료 때 그 대상이 살아 있으면 개인 승리한다." : "역할이 배정되었다.",
+          lastInvestigatedDay: 0
+        });
+      });
+
+      if (loverIds.length >= 2) {
+        batch.update(playerRef(currentRoomCode, loverIds[0]), { loverId: loverIds[1], personalNotice: "연인이 연결되었다." });
+        batch.update(playerRef(currentRoomCode, loverIds[1]), { loverId: loverIds[0], personalNotice: "연인이 연결되었다." });
+      }
+
+      batch.update(roomRef(currentRoomCode), {
+        started: true,
+        phase: "day",
+        dayNumber: 1,
+        publicNotice: "역할 배정 완료. 낮 1일차 시작",
+        gameOver: false,
+        winnerText: "",
+        setupSnapshot: SETUPS[roomState.playerCount]
+      });
+
+      await batch.commit();
+      await clearActions();
+    }
+
+    async function saveNightAction(payload) {
+      if (!currentRoomCode || !myPlayerId) return;
+      const me = (await getPlayers()).find(p => p.id === myPlayerId);
+      if (!me || !me.alive) {
+        alert("사망자는 행동할 수 없다.");
+        return;
+      }
+      await setDoc(actionRef(currentRoomCode, myPlayerId), {
+        actorId: myPlayerId,
+        actorName: me.name,
+        role: me.role,
+        ...payload,
+        submittedAt: Date.now()
+      });
+      alert("행동이 제출되었다.");
+    }
+
+    async function castVote(targetId) {
+      const me = (await getPlayers()).find(p => p.id === myPlayerId);
+      if (!me || !me.alive || roomState.phase !== "day") return;
+      await updateDoc(playerRef(currentRoomCode, myPlayerId), { voteTarget: targetId });
+    }
+
+    async function startDay() {
+      if (!currentRoomCode || !roomState || roomState.gameOver) return;
+      const players = await getPlayers();
+      const batch = writeBatch(db);
+      players.forEach(p => batch.update(playerRef(currentRoomCode, p.id), { voteTarget: null }));
+      batch.update(roomRef(currentRoomCode), {
+        phase: "day",
+        publicNotice: `낮 ${roomState.dayNumber || 1} 시작`
+      });
+      await batch.commit();
+      await clearActions();
+    }
+
+    async function startNight() {
+      if (!currentRoomCode || !roomState || roomState.gameOver) return;
+      await updateDoc(roomRef(currentRoomCode), {
+        phase: "night",
+        publicNotice: `밤 ${roomState.dayNumber || 1}. 각자 휴대폰에서 능력을 선택해줘.`
+      });
+      await clearActions();
+    }
+
+    async function closeVote() {
+      if (!currentRoomCode || roomState.phase !== "day") return;
+      const players = await getPlayers();
+      const alive = players.filter(p => p.alive);
+      const tally = {};
+      alive.forEach(p => {
+        if (!p.voteTarget) return;
+        tally[p.voteTarget] = (tally[p.voteTarget] || 0) + voteWeight(p);
+      });
+      const entries = Object.entries(tally).sort((a,b) => b[1] - a[1]);
+      if (!entries.length) {
+        await updateDoc(roomRef(currentRoomCode), { publicNotice: "투표가 없어 처형이 없었다." });
+        return;
+      }
+      if (entries.length > 1 && entries[0][1] === entries[1][1]) {
+        const batch = writeBatch(db);
+        alive.forEach(p => batch.update(playerRef(currentRoomCode, p.id), { voteTarget: null }));
+        batch.update(roomRef(currentRoomCode), { publicNotice: "동점이 발생해 처형이 없었다." });
+        await batch.commit();
+        return;
+      }
+
+      const targetId = entries[0][0];
+      const target = players.find(p => p.id === targetId);
+      const messages = [];
+      if (!target) return;
+
+      const killResult = await applyDeath(targetId, players, { byVote: true, reason: "낮 투표" });
+      if (killResult.killed.length) {
+        killResult.killed.forEach(name => messages.push(`${name}이(가) 낮 투표로 사망했다.`));
+      }
+      if (target.role === "광대") {
+        await updateDoc(playerRef(currentRoomCode, target.id), { clownWon: true, personalNotice: "광대 승리를 달성했다." });
+        messages.push("광대가 낮 투표로 죽어 개인 승리를 달성했다.");
+      }
+
+      const batch = writeBatch(db);
+      players.forEach(p => batch.update(playerRef(currentRoomCode, p.id), { voteTarget: null }));
+      batch.update(roomRef(currentRoomCode), { publicNotice: messages.join("\n") || `${target.name}이(가) 처형되었다.` });
+      await batch.commit();
+      await checkGameEnd();
+    }
+
+    async function resolveNight() {
+      if (!currentRoomCode || roomState.phase !== "night") return;
+      const players = await getPlayers();
+      const actions = await getActions();
+      const alive = players.filter(p => p.alive);
+      const messages = [];
+      const personalUpdates = [];
+      const doctorProtected = new Set();
+      const queuedKills = [];
+      const batch = writeBatch(db);
+
+      const actionByRole = role => actions.filter(a => a.role === role);
+      const livingById = id => players.find(p => p.id === id && p.alive);
+      const deadById = id => players.find(p => p.id === id && !p.alive);
+
+      // 의사 보호
+      actionByRole("의사").forEach(a => {
+        if (a.targetId) doctorProtected.add(a.targetId);
+      });
+
+      // 경찰 조사
+      actionByRole("경찰").forEach(a => {
+        const target = players.find(p => p.id === a.targetId);
+        const actor = players.find(p => p.id === a.actorId);
+        if (target && actor && actor.alive) {
+          personalUpdates.push({ id: actor.id, text: `경찰 조사 결과: ${target.name} → ${roleDisplayForPolice(target.role)}` });
+        }
+      });
+
+      // 탐정 조사
+      actionByRole("탐정").forEach(a => {
+        const t1 = players.find(p => p.id === a.targetId);
+        const t2 = players.find(p => p.id === a.secondTargetId);
+        const actor = players.find(p => p.id === a.actorId);
+        if (t1 && t2 && actor && actor.alive) {
+          const result = detectiveAlignment(t1.role) === detectiveAlignment(t2.role) ? "같은 편" : "다른 편";
+          personalUpdates.push({ id: actor.id, text: `탐정 결과: ${t1.name} / ${t2.name} → ${result}` });
+        }
+      });
+
+      // 기자 공개 1회
+      actionByRole("기자").forEach(a => {
+        const actor = players.find(p => p.id === a.actorId);
+        const target = players.find(p => p.id === a.targetId);
+        if (actor && target && actor.alive && !actor.journalistUsed) {
+          batch.update(playerRef(currentRoomCode, actor.id), { journalistUsed: true, personalNotice: `기자 공개 사용 완료: ${target.name} 공개` });
+          messages.push(`기자가 공개했다: ${target.name}의 직업은 ${target.role}이다.`);
+        }
+      });
+
+      // 도둑 1회
+      actionByRole("도둑").forEach(a => {
+        const actor = players.find(p => p.id === a.actorId);
+        const target = players.find(p => p.id === a.targetId);
+        if (actor && target && actor.alive && target.alive && !actor.thiefUsed) {
+          const targetRole = target.role;
+          batch.update(playerRef(currentRoomCode, actor.id), {
+            role: targetRole,
+            thiefUsed: true,
+            personalNotice: `도둑 능력 사용 완료. 새 직업: ${targetRole}`
+          });
+          batch.update(playerRef(currentRoomCode, target.id), {
+            role: "도둑",
+            personalNotice: `${actor.name}에게 직업을 도둑맞았다. 현재 직업: 도둑`
+          });
+          messages.push(`${actor.name}의 도둑 능력이 적용되었다.`);
+        }
+      });
+
+      // 도굴꾼 1회
+      actionByRole("도굴꾼").forEach(a => {
+        const actor = players.find(p => p.id === a.actorId);
+        const target = deadById(a.targetId);
+        if (actor && actor.alive && target && !actor.graveRobberUsed) {
+          if (target.originalRole === "연인") {
+            personalUpdates.push({ id: actor.id, text: "도굴 실패: 연인의 직업은 가져올 수 없다." });
+          } else {
+            batch.update(playerRef(currentRoomCode, actor.id), {
+              role: target.originalRole,
+              graveRobberUsed: true,
+              personalNotice: `도굴꾼 능력 사용 완료. 새 직업: ${target.originalRole}`
+            });
+            messages.push(`${actor.name}이(가) 죽은 ${target.name}의 직업을 가져갔다.`);
+          }
+        }
+      });
+
+      // 방화범
+      actionByRole("방화범").forEach(a => {
+        const actor = players.find(p => p.id === a.actorId);
+        if (!actor || !actor.alive) return;
+        if (a.type === "douse") {
+          const target = players.find(p => p.id === a.targetId);
+          if (target && target.alive) {
+            batch.update(playerRef(currentRoomCode, target.id), { doused: true });
+            messages.push(`${target.name}에게 기름이 묻었다.`);
+          }
+        }
+        if (a.type === "ignite") {
+          const dousedTargets = players.filter(p => p.alive && p.doused);
+          dousedTargets.forEach(p => queuedKills.push({ id: p.id, source: "방화범 점화" }));
+          messages.push("방화범이 점화를 시도했다.");
+          players.filter(p => p.doused).forEach(p => batch.update(playerRef(currentRoomCode, p.id), { doused: false }));
+        }
+      });
+
+      // 마피아 다수결
+      const mafiaActions = actions.filter(a => a.role === "마피아" || a.role === "마피아 보스");
+      if (mafiaActions.length) {
+        const tally = {};
+        mafiaActions.forEach(a => {
+          if (!a.targetId) return;
+          tally[a.targetId] = (tally[a.targetId] || 0) + 1;
+        });
+        const entries = Object.entries(tally).sort((a,b) => b[1] - a[1]);
+        if (entries.length && !(entries[1] && entries[0][1] === entries[1][1])) {
+          queuedKills.push({ id: entries[0][0], source: "마피아" });
+        }
+      }
+
+      // 연쇄살인마
+      actionByRole("연쇄살인마").forEach(a => {
+        const actor = players.find(p => p.id === a.actorId);
+        if (actor && actor.alive && a.targetId) queuedKills.push({ id: a.targetId, source: "연쇄살인마" });
+      });
+
+      // 자경단
+      actionByRole("자경단").forEach(a => {
+        const actor = players.find(p => p.id === a.actorId);
+        if (actor && actor.alive && !actor.vigilanteUsed && a.targetId) {
+          queuedKills.push({ id: a.targetId, source: "자경단" });
+          batch.update(playerRef(currentRoomCode, actor.id), { vigilanteUsed: true, personalNotice: "자경단 능력을 사용했다." });
+        }
+      });
+
+      // 개별 사망 처리 (보호/군인/생존자 반영)
+      const groupedTargets = [...new Set(queuedKills.map(k => k.id))];
+      for (const targetId of groupedTargets) {
+        const target = livingById(targetId);
+        if (!target) continue;
+        if (doctorProtected.has(targetId)) {
+          messages.push(`${target.name}은(는) 의사에게 보호되었다.`);
+          continue;
+        }
+        const result = await applyDeath(targetId, players, { byVote: false, reason: "밤 공격", batch });
+        if (result.survivedByRole) {
+          messages.push(`${target.name}은(는) 특수 능력으로 밤 공격을 버텼다.`);
+        }
+        result.killed.forEach(name => messages.push(`${name}이(가) 밤에 사망했다.`));
+      }
+
+      personalUpdates.forEach(update => {
+        batch.update(playerRef(currentRoomCode, update.id), { personalNotice: update.text });
+      });
+      batch.update(roomRef(currentRoomCode), {
+        phase: "day",
+        dayNumber: (roomState.dayNumber || 1) + 1,
+        publicNotice: messages.length ? messages.join("\n") : "아무 일도 일어나지 않았다."
+      });
+
+      // 표 초기화
+      players.forEach(p => batch.update(playerRef(currentRoomCode, p.id), { voteTarget: null }));
+      await batch.commit();
+      await clearActions();
+      await checkGameEnd();
+    }
+
+    async function applyDeath(targetId, players, options = {}) {
+      const { byVote = false, reason = "", batch = null } = options;
+      const target = players.find(p => p.id === targetId);
+      if (!target || !target.alive) return { killed: [], survivedByRole: false };
+
+      const useBatch = batch || writeBatch(db);
+      let survivedByRole = false;
+
+      if (!byVote) {
+        if (target.role === "군인" && !target.shieldUsed) {
+          useBatch.update(playerRef(currentRoomCode, target.id), { shieldUsed: true, personalNotice: "군인 방패가 발동해 밤 공격을 버텼다." });
+          return { killed: [], survivedByRole: true };
+        }
+        if (target.role === "생존자") {
+          const used = target.survivalImmuneUsed || 0;
+          if (used < 2) {
+            useBatch.update(playerRef(currentRoomCode, target.id), {
+              survivalImmuneUsed: used + 1,
+              personalNotice: `생존자 밤면역 발동 (${used + 1}/2)`
+            });
+            return { killed: [], survivedByRole: true };
+          }
+        }
+      }
+
+      const killedNames = [];
+      const queue = [target];
+      const seen = new Set();
+      while (queue.length) {
+        const person = queue.shift();
+        if (!person || seen.has(person.id)) continue;
+        seen.add(person.id);
+        if (!person.alive) continue;
+        useBatch.update(playerRef(currentRoomCode, person.id), {
+          alive: false,
+          voteTarget: null,
+          personalNotice: `${reason}으로 사망했다.`
+        });
+        killedNames.push(person.name);
+        if (person.loverId) {
+          const lover = players.find(p => p.id === person.loverId && p.alive);
+          if (lover) queue.push(lover);
+        }
+      }
+
+      if (!batch) await useBatch.commit();
+      return { killed: killedNames, survivedByRole };
+    }
+
+    async function checkGameEnd() {
+      const players = await getPlayers();
+      const alive = players.filter(p => p.alive);
+      const mafiaAlive = alive.filter(p => roleTeam(p.role) === "mafia");
+      const citizenAlive = alive.filter(p => roleTeam(p.role) === "citizen");
+      const serialAlive = alive.filter(p => roleTeam(p.role) === "serial");
+      const arsonAlive = alive.filter(p => roleTeam(p.role) === "arsonist");
+
+      let winnerText = "";
+      if (mafiaAlive.length === 0 && serialAlive.length === 0 && arsonAlive.length === 0) {
+        winnerText = "시민 팀 승리";
+      } else if (mafiaAlive.length > 0 && citizenAlive.length === 0 && serialAlive.length === 0 && arsonAlive.length === 0) {
+        winnerText = "마피아 팀 승리";
+      } else if (serialAlive.length > 0 && mafiaAlive.length === 0 && citizenAlive.length === 0 && arsonAlive.length === 0) {
+        winnerText = "연쇄살인마 승리";
+      } else if (arsonAlive.length > 0 && mafiaAlive.length === 0 && citizenAlive.length === 0 && serialAlive.length === 0) {
+        winnerText = "방화범 승리";
+      }
+
+      if (!winnerText) return;
+
+      const personalWinners = [];
+      players.forEach(p => {
+        if (p.role === "광대" && p.clownWon) personalWinners.push(`${p.name}(광대)`);
+        if (p.role === "생존자" && p.alive) personalWinners.push(`${p.name}(생존자)`);
+        if (p.role === "중개인") {
+          const target = players.find(t => t.id === p.brokerTargetId);
+          if (target && target.alive) personalWinners.push(`${p.name}(중개인)`);
+        }
+      });
+
+      let finalText = `${winnerText}\n\n게임 종료`;
+      if (personalWinners.length) {
+        finalText += `\n개인 승리: ${personalWinners.join(", ")}`;
+      }
+
+      await updateDoc(roomRef(currentRoomCode), {
+        phase: "gameOver",
+        gameOver: true,
+        winnerText,
+        publicNotice: finalText
+      });
+    }
+
+    function renderRoleCard(me, allPlayers) {
+      if (!me) {
+        $("roleCard").innerHTML = `<div>방에 참가하면 내 직업을 여기서 확인할 수 있다.</div>`;
+        $("personalNotice").textContent = "개인 결과가 있으면 여기에 표시된다.";
+        return;
+      }
+      $("personalNotice").textContent = me.personalNotice || "개인 결과가 있으면 여기에 표시된다.";
+      if (!me.role) {
+        $("roleCard").innerHTML = `<div>아직 역할이 배정되지 않았다.</div>`;
+        return;
+      }
+      if (!myRoleVisible) {
+        $("roleCard").innerHTML = `<div>다른 사람에게 안 보이게 한 뒤 <b>내 직업 확인</b>을 눌러줘.</div>`;
+        return;
+      }
+      const extra = makePersonalWinText(me, allPlayers);
+      $("roleCard").innerHTML = `
+        <div>당신의 직업</div>
+        <div class="role-name">${me.role}</div>
+        <div class="small">${ROLE_INFO[me.role] || "설명 없음"}</div>
+        ${extra ? `<div class="helper" style="margin-top:10px;">${extra}</div>` : ""}
+      `;
+    }
+
+    function renderVoteTargets(players, me) {
+      const box = $("voteTargets");
+      box.innerHTML = "";
+      if (!roomState || roomState.phase !== "day") {
+        box.innerHTML = `<div class="small">낮이 시작되면 여기서 투표할 수 있다.</div>`;
+        return;
+      }
+      if (!me || !me.alive) {
+        box.innerHTML = `<div class="small">사망자는 투표할 수 없다.</div>`;
+        return;
+      }
+      players.filter(p => p.alive && p.id !== me.id).forEach(target => {
+        const div = document.createElement("div");
+        div.className = "action-item";
+        div.innerHTML = `<div><b>${target.name}</b><div class="small">생존</div></div>`;
+        const btn = document.createElement("button");
+        btn.className = me.voteTarget === target.id ? "btn-gray" : "btn-blue";
+        btn.textContent = me.voteTarget === target.id ? "투표 완료" : "투표";
+        btn.onclick = () => castVote(target.id);
+        div.appendChild(btn);
+        box.appendChild(div);
+      });
+    }
+
+    function makeSingleTargetButtons(title, description, players, filterFn, callbackText, callback) {
+      const box = document.createElement("div");
+      box.className = "action-list";
+      const header = document.createElement("div");
+      header.className = "small";
+      header.innerHTML = `<b>${title}</b><br>${description}`;
+      box.appendChild(header);
+      players.filter(filterFn).forEach(target => {
+        const div = document.createElement("div");
+        div.className = "action-item";
+        div.innerHTML = `<div><b>${target.name}</b></div>`;
+        const btn = document.createElement("button");
+        btn.className = "btn-purple";
+        btn.textContent = callbackText;
+        btn.onclick = () => callback(target.id);
+        div.appendChild(btn);
+        box.appendChild(div);
+      });
+      return box;
+    }
+
+    function renderNightActions(players, me) {
+      const box = $("nightActionPanel");
+      box.innerHTML = "";
+      if (!roomState || roomState.phase !== "night") {
+        box.innerHTML = `<div class="small">밤이 시작되면 내 역할에 맞는 행동이 여기에 나타난다.</div>`;
+        return;
+      }
+      if (!me || !me.alive) {
+        box.innerHTML = `<div class="small">사망자는 밤 행동을 할 수 없다.</div>`;
+        return;
+      }
+      if (!ACTION_ROLES.has(me.role)) {
+        box.innerHTML = `<div class="small">이 직업은 직접 선택하는 밤 행동이 없다.</div>`;
+        return;
+      }
+
+      const livingOthers = players.filter(p => p.alive && p.id !== me.id);
+      const deadPlayers = players.filter(p => !p.alive);
+
+      if (me.role === "마피아" || me.role === "마피아 보스") {
+        box.appendChild(makeSingleTargetButtons("마피아 선택", "마피아 팀은 한 명을 골라 제거를 시도한다.", players, p => p.alive && p.id !== me.id && roleTeam(p.role) !== "mafia", "선택", (id) => saveNightAction({ type: "target", targetId: id })));
+        return;
+      }
+      if (me.role === "경찰") {
+        box.appendChild(makeSingleTargetButtons("경찰 조사", "한 명을 조사해서 마피아인지 본인에게만 결과가 온다.", livingOthers, () => true, "조사", (id) => saveNightAction({ type: "investigate", targetId: id })));
+        return;
+      }
+      if (me.role === "의사") {
+        box.appendChild(makeSingleTargetButtons("의사 보호", "한 명을 그 밤 동안 보호한다. 자신도 가능하다.", players, p => p.alive, "보호", (id) => saveNightAction({ type: "protect", targetId: id })));
+        return;
+      }
+      if (me.role === "기자") {
+        if (me.journalistUsed) {
+          box.innerHTML = `<div class="small">기자 능력은 이미 사용했다.</div>`;
+          return;
+        }
+        box.appendChild(makeSingleTargetButtons("기자 공개", "이번 밤에 선택하면 다음 낮 시작 때 그 사람의 직업이 공개된다. 1회만 가능하다.", livingOthers, () => true, "공개", (id) => saveNightAction({ type: "reveal", targetId: id })));
+        return;
+      }
+      if (me.role === "도굴꾼") {
+        if (me.graveRobberUsed) {
+          box.innerHTML = `<div class="small">도굴꾼 능력은 이미 사용했다.</div>`;
+          return;
+        }
+        if (!deadPlayers.length) {
+          box.innerHTML = `<div class="small">아직 죽은 사람이 없어 도굴할 수 없다.</div>`;
+          return;
+        }
+        box.appendChild(makeSingleTargetButtons("도굴꾼 선택", "죽은 사람의 직업을 가져온다. 연인은 가져올 수 없다. 1회만 가능하다.", deadPlayers, () => true, "도굴", (id) => saveNightAction({ type: "robDead", targetId: id })));
+        return;
+      }
+      if (me.role === "도둑") {
+        if (me.thiefUsed) {
+          box.innerHTML = `<div class="small">도둑 능력은 이미 사용했다. 이제 현재 직업대로 행동하면 된다.</div>`;
+          return;
+        }
+        box.appendChild(makeSingleTargetButtons("도둑 선택", "살아 있는 사람의 직업을 훔친다. 상대는 도둑이 된다. 1회만 가능하다.", livingOthers, () => true, "훔치기", (id) => saveNightAction({ type: "steal", targetId: id })));
+        return;
+      }
+      if (me.role === "연쇄살인마") {
+        box.appendChild(makeSingleTargetButtons("연쇄살인마 선택", "한 명을 제거한다.", livingOthers, () => true, "살해", (id) => saveNightAction({ type: "kill", targetId: id })));
+        return;
+      }
+      if (me.role === "방화범") {
+        const douseSection = makeSingleTargetButtons("방화범 - 기름 묻히기", "한 명에게 기름을 묻힌다. 다음 밤에 점화하면 모두 죽는다.", livingOthers, () => true, "기름", (id) => saveNightAction({ type: "douse", targetId: id }));
+        box.appendChild(douseSection);
+        const igniteWrap = document.createElement("div");
+        igniteWrap.className = "action-item";
+        igniteWrap.innerHTML = `<div><b>점화</b><div class="small">이미 기름이 묻은 모든 생존자를 한 번에 태운다.</div></div>`;
+        const btn = document.createElement("button");
+        btn.className = "btn-red";
+        btn.textContent = "점화";
+        btn.onclick = () => saveNightAction({ type: "ignite", targetId: null });
+        igniteWrap.appendChild(btn);
+        box.appendChild(igniteWrap);
+        return;
+      }
+      if (me.role === "자경단") {
+        if (me.vigilanteUsed) {
+          box.innerHTML = `<div class="small">자경단 능력은 이미 사용했다.</div>`;
+          return;
+        }
+        box.appendChild(makeSingleTargetButtons("자경단 선택", "밤에 한 명을 제거한다. 1회만 가능하다.", livingOthers, () => true, "처단", (id) => saveNightAction({ type: "vigilante", targetId: id })));
+        return;
+      }
+      if (me.role === "탐정") {
+        const wrapper = document.createElement("div");
+        wrapper.className = "action-item";
+        wrapper.style.flexDirection = "column";
+        wrapper.style.alignItems = "stretch";
+        const title = document.createElement("div");
+        title.innerHTML = `<b>탐정 조사</b><div class="small">두 사람을 골라 같은 편인지 다른 편인지 확인한다.</div>`;
+        wrapper.appendChild(title);
+        const row = document.createElement("div");
+        row.className = "row";
+        const sel1 = document.createElement("select");
+        const sel2 = document.createElement("select");
+        const default1 = document.createElement("option");
+        default1.value = "";
+        default1.textContent = "첫 번째 대상";
+        const default2 = document.createElement("option");
+        default2.value = "";
+        default2.textContent = "두 번째 대상";
+        sel1.appendChild(default1);
+        sel2.appendChild(default2);
+        livingOthers.forEach(p => {
+          const o1 = document.createElement("option");
+          o1.value = p.id;
+          o1.textContent = p.name;
+          sel1.appendChild(o1);
+          const o2 = document.createElement("option");
+          o2.value = p.id;
+          o2.textContent = p.name;
+          sel2.appendChild(o2);
+        });
+        const btn = document.createElement("button");
+        btn.className = "btn-purple";
+        btn.textContent = "조사 제출";
+        btn.onclick = () => {
+          if (!sel1.value || !sel2.value || sel1.value === sel2.value) {
+            alert("서로 다른 두 사람을 골라줘.");
+            return;
+          }
+          saveNightAction({ type: "compare", targetId: sel1.value, secondTargetId: sel2.value });
+        };
+        row.appendChild(sel1);
+        row.appendChild(sel2);
+        row.appendChild(btn);
+        wrapper.appendChild(row);
+        box.appendChild(wrapper);
+      }
+    }
+
+    async function renderEverything() {
+      if (!roomState || !currentRoomCode) return;
+      const players = await getPlayers();
+      const me = players.find(p => p.id === myPlayerId);
+      const aliveCount = players.filter(p => p.alive).length;
+
+      $("roomPill").textContent = `방 코드 ${currentRoomCode}`;
+      $("phasePill").textContent = roomState.phase === "lobby" ? "대기" : roomState.phase === "day" ? `낮 ${roomState.dayNumber}` : roomState.phase === "night" ? `밤 ${roomState.dayNumber}` : roomState.phase === "gameOver" ? "게임 종료" : roomState.phase;
+      $("publicNotice").textContent = roomState.publicNotice || "";
+      $("alivePill").textContent = `생존 ${aliveCount} / 전체 ${players.length}`;
+      $("playerPhaseText").textContent = roomState.phase === "night" ? `밤 ${roomState.dayNumber}` : roomState.phase === "day" ? `낮 ${roomState.dayNumber}` : roomState.phase === "gameOver" ? "게임 종료" : "대기 중";
+      $("gameSummaryText").innerHTML = `설정 인원: <b>${roomState.playerCount}명</b><br>현재 참가: <b>${players.length}명</b><br>상태: <b>${roomState.started ? "게임 진행 중" : "역할 미배정"}</b>${roomState.winnerText ? `<br>승자: <span class="good">${roomState.winnerText}</span>` : ""}`;
+
+      const hostList = $("hostPlayerList");
+      hostList.innerHTML = "";
+      players.forEach(p => {
+        const div = document.createElement("div");
+        div.className = `player-item ${p.alive ? "" : "dead"}`;
+        div.innerHTML = `
+          <div>
+            <div><b>${p.name}</b>${p.id === myPlayerId ? " (나)" : ""}</div>
+            <div class="small">${p.role ? p.role : "역할 미배정"}${p.loverId ? " / 연인 연결" : ""}${p.doused ? " / 기름 묻음" : ""}</div>
+          </div>
+          <div class="small">${p.alive ? "생존" : "사망"}</div>
+        `;
+        hostList.appendChild(div);
+      });
+
+      const tally = {};
+      players.filter(p => p.alive && p.voteTarget).forEach(p => {
+        tally[p.voteTarget] = (tally[p.voteTarget] || 0) + voteWeight(p);
+      });
+      const voteBox = $("voteSummary");
+      voteBox.innerHTML = "";
+      if (!Object.keys(tally).length) {
+        voteBox.innerHTML = `<div class="small">아직 표가 없다.</div>`;
+      } else {
+        Object.entries(tally).sort((a,b) => b[1] - a[1]).forEach(([targetId, score]) => {
+          const target = players.find(p => p.id === targetId);
+          const div = document.createElement("div");
+          div.className = "vote-item";
+          div.innerHTML = `<div><b>${target ? target.name : targetId}</b></div><div>${score}표</div>`;
+          voteBox.appendChild(div);
+        });
+      }
+
+      renderRoleCard(me, players);
+      renderVoteTargets(players, me);
+      renderNightActions(players, me);
+
+      $("assignRolesBtn").disabled = !currentRoomCode || roomState.started;
+      $("startDayBtn").disabled = !currentRoomCode || !roomState.started || roomState.phase === "day" || roomState.gameOver;
+      $("startNightBtn").disabled = !currentRoomCode || !roomState.started || roomState.phase === "night" || roomState.gameOver;
+      $("resolveNightBtn").disabled = !currentRoomCode || roomState.phase !== "night" || roomState.gameOver;
+      $("closeVoteBtn").disabled = !currentRoomCode || roomState.phase !== "day" || roomState.gameOver;
+    }
+
+    $("createRoomBtn").onclick = createRoom;
+    $("connectRoomBtn").onclick = () => {
+      const code = $("roomCodeInputHost").value.trim().toUpperCase();
+      if (!code) {
+        alert("방 코드를 입력해줘.");
+        return;
+      }
+      connectRoom(code);
+    };
+    $("joinBtn").onclick = joinRoom;
+    $("assignRolesBtn").onclick = assignRoles;
+    $("startDayBtn").onclick = startDay;
+    $("startNightBtn").onclick = startNight;
+    $("resolveNightBtn").onclick = resolveNight;
+    $("closeVoteBtn").onclick = closeVote;
+    $("revealRoleBtn").onclick = async () => {
+      myRoleVisible = true;
+      if (roomState) await renderEverything();
+    };
+    $("hideRoleBtn").onclick = async () => {
+      myRoleVisible = false;
+      if (roomState) await renderEverything();
+    };
+
+    createSetupButtons();
+    renderSetupPreview();
+  </script>
+</body>
+</html>
